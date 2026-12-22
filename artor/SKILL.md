@@ -166,21 +166,34 @@ global "active account" - **the account follows the folder**, exactly like the o
   and otherwise fails asking for `--account`. (`artor account list` is local and never picks.)
 - **You are an unattended run: pass `--org`/`--account` only with values the user gave you or the
   linked folder already implies.** In a **non-interactive/scripted run inside an unlinked
-  folder**, pass `--org <slug>` explicitly when the user named an org (there is no folder to
-  resolve it from and no picker to fall back on). When the CLI refuses with `NEED_ACCOUNT` /
-  `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
+  folder**, pass `--org` explicitly when the user named an org (there is no folder to resolve it
+  from and no picker to fall back on). Prefer its **id**, from `artor org list --json`: a slug or
+  name can change and later belong to another org, an id never does. When the CLI refuses with
+  `NEED_ACCOUNT` / `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
   `artor org list` yourself. `--account` takes an email (case-insensitive) or the account's user
   id, and is a global flag on every command that acts as an account (plus `login`/`logout`).
   `artor account list`, `dev`, `update`, `update-skill`, `install*` and `unlink` refuse it.
 - **A `--org` that disagrees with the linked folder is refused, never silently followed or
   silently ignored.** Inside a linked folder, `--org <other>` fails with a message naming the
   folder's actual org and the two ways to proceed: `artor unlink --link-only` then
-  `artor link <project> --org <slug>` to re-point the folder, or drop `--org` to act in the
-  folder's own org. `artor init --org <other>` inside an already-linked folder is refused the same
-  way but with **init's own wording** - it never suggests re-linking (init creates a brand-new
+  `artor link <project> --org <org id>` to re-point the folder (artor-cli 0.36.0+ fills in the id),
+  or drop `--org` to act in the folder's own org. `artor init --org <other>` inside an
+  already-linked folder is refused the same way but with **init's own wording** - it never suggests re-linking (init creates a brand-new
   project, it doesn't move the existing one), and instead says to run `init` from a folder outside
   the linked one, unlink first, or drop `--org`. `--org` that merely repeats the folder's own org is
   never a conflict, even when it also narrows which account can act.
+- **An org's URL can change, and `--org` never guesses (artor-cli 0.36.0+).** `--org`, and
+  `artor org use <ref>`, also accept an org's **old URLs** (its earlier slugs) while Artor keeps
+  them. When a ref means 2 or more orgs, the command refuses and lists each one with its id: no
+  picker, and the linked folder does not decide. **Ask the user which org, then pass its id.**
+  - `--org` is checked against org lists fetched in this run, for every stored login (only the one
+    `--account` names, if given). If one can't be checked, the command refuses with `couldn't verify
+    your organizations for <email> ...`: pass the org id, or the `--account` the user means. An id
+    in a saved list needs no request. **Never run the `artor logout` that message offers** unless
+    the user asks for it.
+  - A login the server refuses is left out, with a note on stderr. A login that isn't identified yet
+    can block `--org`: run `artor account list`, then retry.
+  - In saved scripts, instructions and commands you write for the user, use the org id.
 - **`artor init`/`artor link` also refuse a race, even with no `--org` at all.** If the org either
   command resolved (from `--org`, a picker, or the unlinked single-org shortcut) drops off the live
   org list between the check and the write, both refuse with `Your org list changed: --org
@@ -196,19 +209,23 @@ global "active account" - **the account follows the folder**, exactly like the o
   never pollutes `--json`; read it, or read the `account`/`target` field on a `--json` object
   payload (`status`, `whoami`, `init`, `publish`, ...). **List `--json` payloads stay bare arrays
   and never carry a `target`.** Never infer the acting account from which one you logged in most
-  recently. `status --json` also carries `accountAmbiguous`, `accountMismatch`, `orgsStale`, and
-  `orgNotFound`, and `orgChoiceRequired` - each `true` means resolution stopped short of a `target`
-  (an ambiguous `--account`/`--org`, a confirmed mismatch, an org list that couldn't be refreshed
-  to check, an unresolvable ref, or an unlinked folder with a choice still to make); read those
-  booleans instead of treating a missing `target` as a crash.
+  recently. `status --json` also carries `accountAmbiguous`, `accountMismatch`, `orgsStale`,
+  `orgRefused` (artor-cli 0.36.0+), `orgNotFound`, and `orgChoiceRequired` - each `true` means
+  resolution stopped short of a `target` (several logins could act, a confirmed mismatch, an org
+  list that couldn't be refreshed to check, an `--org` that can't be settled on one org, an
+  unresolvable ref, or an unlinked folder with a choice still to make); read those booleans instead
+  of treating a missing `target` as a crash. For `orgRefused` the reason is on **stderr** and the
+  exit code is still 0. `activeOrg` in `status`/`whoami --json` can carry `aliases`, the org's old
+  URLs.
 - **`status`'s `orgsStale`: "can't tell yet", not "not a member".** Before reporting a mismatch,
   `status` refreshes the relevant account's org list once (identity-only, no org header) when the
   cached list is the ONLY reason nothing matched. If every account refreshes cleanly and the
   refusal still holds, that's a confirmed `accountMismatch`. If any refresh itself fails (offline,
   a dead token, a busy lock), `status` reports `orgsStale: true` instead, with the message
   `Couldn't check which of your accounts is in this folder's org: the saved org list may be out of
-  date, and refreshing it failed. Run \`artor account list\` to check your accounts.` (or, with
-  `--org <ref>`, "in an org matching \"<ref>\"" in place of "in this folder's org"). Never tell the
+  date, and refreshing it failed. Run \`artor account list\` to check your accounts.` An `--org` that
+  can't be checked is `orgRefused` instead, or `orgsUnavailable` when the only login isn't
+  identified yet (artor-cli 0.36.0+). Never tell the
   user they aren't a member when `orgsStale` is true - re-run the command (or `artor account list`)
   once conditions improve, or tell the user the check failed and to retry; treat it exactly like
   `orgsUnavailable`, not like `accountMismatch`. `status --account` on the fully legacy path (no
@@ -277,7 +294,8 @@ Four rules hold across the whole CLI, so they are stated once here rather than r
 - **Refs accept partial matches.** Anywhere a command takes an org, prototype, folder, space,
   skill, public link, or comment thread, you may pass an **id**, the **exact name/slug**, or a
   **unique partial** - resolved in one ladder: exact id (case-sensitive), exact slug/name
-  (case-insensitive), unique prefix, unique substring. A ref matching **2+ items is ambiguous at
+  (case-insensitive), unique prefix, unique substring. An org also matches by its old URLs
+  (artor-cli 0.36.0+). A ref matching **2+ items is ambiguous at
   every tier** - the CLI lists the candidates and does nothing. It never guesses, so treat an
   ambiguity message as a request for a more specific ref (or the id), never as a failure to retry.
   - **Public links** (`share set|extend|off`) match on the **full id or a 4+ character id prefix**
@@ -310,7 +328,8 @@ Four rules hold across the whole CLI, so they are stated once here rather than r
   by the same parser for every value-taking flag, so `artor pull --project=old-demo --org=acme` is
   exactly the spaced form. An **empty** value (`--org ""`, `--org=`, or a trailing `--org` with
   nothing after it) is refused loudly, never read as absent - so an unset shell variable can't
-  silently retarget another org. Since artor-cli **0.27.0**, **any** value flag followed by another
+  silently retarget another org. `artor pull` refuses an empty `--project`, `--dir` or `--ref` the
+  same way (artor-cli 0.36.0+). Since artor-cli **0.27.0**, **any** value flag followed by another
   `--flag` or by nothing fails before acting (exit 1), for most flags with `--x needs a value.`
   (`--org`, `--comments`, `space rm --move-to`, `env`/`mock` `--scope`/`--version` and
   `-m`/`--message` keep their own message), where older CLIs sometimes ran with a default (the org
@@ -339,11 +358,11 @@ Four rules hold across the whole CLI, so they are stated once here rather than r
 | Create + link a project here             | `artor init [--name "My App"] [--space <s>] [--folder <f>] [--org <ref>] [--no-git] [--json]` |
 | Create + link a **slide deck**           | `artor init --slides [...]` (canonical) or `artor slides init [...]` (alias)        |
 | Scaffold from an org template            | `artor init --template <slug> [--here] [--no-install]`                             |
-| Attach this dir to an EXISTING project   | `artor link [<id\|slug>] [--org <slug>] [--force]`                                 |
+| Attach this dir to an EXISTING project   | `artor link [<id\|slug>] [--org <ref>] [--force]`                                  |
 | Detach this dir (local-only, keeps code) | `artor unlink [--all] [--skills] [--npmrc] [--link-only]`                          |
 | Download a version's source, stay linked | `artor pull [--ref <r>] [--dir <p>] [--project <slug>] [--force]`                  |
 | Bulk-export source of EVERY org project  | `artor dump [--all-versions] [--out <dir>]`                                        |
-| Fork a project into a NEW one you own    | `artor remix <project> [name] [--name <n>] [--org <slug>] [--ref <r>] [--dir <p>]` |
+| Fork a project into a NEW one you own    | `artor remix <project> [name] [--name <n>] [--org <ref>] [--ref <r>] [--dir <p>]`  |
 | Rename a project's display name          | `artor rename [<ref>] "New Name" [--org <ref>]`                                    |
 | Trash a project (recoverable 30 days)    | `artor rm [<ref>] [--org <ref>] [--yes]`                                           |
 | Permanently delete a project, no way back | `artor rm [<ref>] --permanent [--confirm "<exact name>"]` (artor-cli 0.29.0+)     |
@@ -1029,7 +1048,7 @@ or a subsequent version overwrite (above), turns out wrong.
   install deps or build — cd in, install, then `artor publish`. **As an agent, always pass a name**
   (positional `[name]` or `--name "<name>"`) — with no TTY and no name, `remix` fails loud rather
   than inventing one. This mirrors the dashboard's "Remix" AI-agent prompt, which hands an agent the
-  exact `artor remix <id> --org <slug>` command and tells it to pick a short name and run it with
+  exact `artor remix <id> --org <org id>` command and tells it to pick a short name and run it with
   `--name "<name>"`; if the user hasn't said what to name the fork, ask them rather than guessing.
 - **`artor dump [--all-versions] [--out <dir>]`** bulk-exports the source of **every project in
   the org** to `<out>/<slug>/v<version>/` (default `./artor-dump`, latest version only unless
