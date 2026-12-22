@@ -167,8 +167,12 @@ global "active account" - **the account follows the folder**, exactly like the o
 - **You are an unattended run: pass `--org`/`--account` only with values the user gave you or the
   linked folder already implies.** In a **non-interactive/scripted run inside an unlinked
   folder**, pass `--org` explicitly when the user named an org (there is no folder to resolve it
-  from and no picker to fall back on). Prefer its **id**, from `artor org list --json`: a slug or
-  name can change and later belong to another org, an id never does. When the CLI refuses with
+  from and no picker to fall back on). Pass what the user said, unchanged, and let the CLI match it:
+  never look the name up in `artor org list` yourself, because that list shows no old URLs and only
+  one login's orgs. For a command that is saved and run later, use the org's **id** instead: run
+  `artor status --org "<what the user said>" --json` in a folder that isn't linked and take
+  `activeOrg.id` (artor-cli 0.36.0+). A slug or name can change and later belong to another org, an
+  id never does. When the CLI refuses with
   `NEED_ACCOUNT` / `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
   `artor org list` yourself. `--account` takes an email (case-insensitive) or the account's user
   id, and is a global flag on every command that acts as an account (plus `login`/`logout`).
@@ -188,11 +192,14 @@ global "active account" - **the account follows the folder**, exactly like the o
   picker, and the linked folder does not decide. **Ask the user which org, then pass its id.**
   - `--org` is checked against org lists fetched in this run, for every stored login (only the one
     `--account` names, if given). If one can't be checked, the command refuses with `couldn't verify
-    your organizations for <email> ...`: pass the org id, or the `--account` the user means. An id
+    your organizations for <email> ...`: pass the org id, or the `--account` the user means
+    (in a linked folder the CLI remembers that login for later commands too, so prefer the id). An id
     in a saved list needs no request. **Never run the `artor logout` that message offers** unless
     the user asks for it.
   - A login the server refuses is left out, with a note on stderr. A login that isn't identified yet
-    can block `--org`: run `artor account list`, then retry.
+    can block `--org`: run `artor account list` first.
+  - After any of these refusals, retry with the org id, not with the same slug or name: by the next run
+    it can match another org. If you don't know the id, show the user their orgs and ask.
   - In saved scripts, instructions and commands you write for the user, use the org id.
 - **`artor init`/`artor link` also refuse a race, even with no `--org` at all.** If the org either
   command resolved (from `--org`, a picker, or the unlinked single-org shortcut) drops off the live
@@ -212,9 +219,9 @@ global "active account" - **the account follows the folder**, exactly like the o
   recently. `status --json` also carries `accountAmbiguous`, `accountMismatch`, `orgsStale`,
   `orgRefused` (artor-cli 0.36.0+), `orgNotFound`, and `orgChoiceRequired` - each `true` means
   resolution stopped short of a `target` (several logins could act, a confirmed mismatch, an org
-  list that couldn't be refreshed to check, an `--org` that can't be settled on one org, an
-  unresolvable ref, or an unlinked folder with a choice still to make); read those booleans instead
-  of treating a missing `target` as a crash. For `orgRefused` the reason is on **stderr** and the
+  list that couldn't be refreshed to check, an `--org` that can't be settled on one org, a
+  ref that matches nothing while the only login isn't identified yet, or an unlinked folder with a
+  choice still to make); read those booleans instead of treating a missing `target` as a crash. For `orgRefused` the reason is on **stderr** and the
   exit code is still 0. `activeOrg` in `status`/`whoami --json` can carry `aliases`, the org's old
   URLs.
 - **`status`'s `orgsStale`: "can't tell yet", not "not a member".** Before reporting a mismatch,
