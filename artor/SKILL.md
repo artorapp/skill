@@ -6,7 +6,7 @@ description: Use when a user wants to publish, deploy, ship, or version a protot
 # Artor
 
 Artor versions and shares prototypes (framework-agnostic; Next.js/SSR is the common case).
-Run the `artor` CLI from the project root. Every published version gets a permanent, **members-only**
+Run the `artor` CLI from the project root. Every published version gets its own **members-only**
 preview URL; review comments and shared org knowledge (skills, env vars, mock datasets, registries)
 attach to the project. `artor --help` prints the full command surface — this skill covers the
 workflows you'll drive most. **Prefer `--json` on read commands** (artor-cli ≥ 0.14): `status`,
@@ -171,8 +171,9 @@ global "active account" - **the account follows the folder**, exactly like the o
   never look the name up in `artor org list` yourself, because that list shows no old URLs and only
   one login's orgs. For a command that is saved and run later, use the org's **id** instead: run
   `artor status --org "<what the user said>" --json` in a folder that isn't linked and take
-  `activeOrg.id` (artor-cli 0.36.0+). A slug or name can change and later belong to another org, an
-  id never does. When the CLI refuses with
+  `activeOrg.id` (artor-cli 0.36.0+), after checking with the user that `activeOrg.name` is the org
+  they mean; if `accountAmbiguous` is true, ask which login and add `--account <email>`. A slug or
+  name can change and later belong to another org, an id never does. When the CLI refuses with
   `NEED_ACCOUNT` / `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
   `artor org list` yourself. `--account` takes an email (case-insensitive) or the account's user
   id, and is a global flag on every command that acts as an account (plus `login`/`logout`).
@@ -209,7 +210,8 @@ global "active account" - **the account follows the folder**, exactly like the o
   changed: the org this command checked is no longer one of your orgs. Nothing was changed. Run
   \`artor account list\` to refresh your orgs, then run it again.` with no `--org`. Either way,
   nothing was created or re-linked - it's safe to retry: run `artor account list` to refresh,
-  confirm the org with the user, then re-run the original command.
+  confirm the org with the user, then re-run the command with that org's **id** in `--org`,
+  never the same slug or name.
 - **Confirm who/where a command actually acted - don't assume.** Every command that resolves an
   account or org prints a `-> org · email · space / folder / project` line to **stderr** before it
   acts (not `login`/`logout`/`account list`/`dev`, none of which resolve one), never stdout, so it
@@ -217,13 +219,15 @@ global "active account" - **the account follows the folder**, exactly like the o
   payload (`status`, `whoami`, `init`, `publish`, ...). **List `--json` payloads stay bare arrays
   and never carry a `target`.** Never infer the acting account from which one you logged in most
   recently. `status --json` also carries `accountAmbiguous`, `accountMismatch`, `orgsStale`,
-  `orgRefused` (artor-cli 0.36.0+), `orgNotFound`, and `orgChoiceRequired` - each `true` means
-  resolution stopped short of a `target` (several logins could act, a confirmed mismatch, an org
-  list that couldn't be refreshed to check, an `--org` that can't be settled on one org, a
-  ref that matches nothing while the only login isn't identified yet, or an unlinked folder with a
-  choice still to make); read those booleans instead of treating a missing `target` as a crash. For `orgRefused` the reason is on **stderr** and the
-  exit code is still 0. `activeOrg` in `status`/`whoami --json` can carry `aliases`, the org's old
-  URLs.
+  `orgRefused` (artor-cli 0.36.0+), `orgNotFound`, and `orgChoiceRequired`. Each `true` means no
+  org is settled: several logins could act, a confirmed mismatch, an org list that couldn't be
+  refreshed to check, an `--org` that can't be settled on one org, a ref that matches nothing while
+  the only login isn't identified yet, or an unlinked folder with a choice still to make. The first
+  five have no `target`; `orgChoiceRequired` has one whose `org` is `null`. Read those booleans
+  instead of treating a missing `target` as a crash. With `orgChoiceRequired`, `activeOrg` can still
+  name the login's home org: that is not the user's choice, so ask which org they mean. For
+  `orgRefused` the reason is on **stderr** and the exit code is still 0. `activeOrg` in
+  `status`/`whoami --json` can carry `aliases`, the org's old URLs.
 - **`status`'s `orgsStale`: "can't tell yet", not "not a member".** Before reporting a mismatch,
   `status` refreshes the relevant account's org list once (identity-only, no org header) when the
   cached list is the ONLY reason nothing matched. If every account refreshes cleanly and the

@@ -25,8 +25,9 @@ check `artor --version`).
 
 ### Changed
 
-- **Use the org id in `--org`** for unattended runs, saved scripts and commands written for the
-  user. The CLI's own printed commands and the dashboard's Remix command name the org by id too.
+- **Use the org id in `--org`** for saved scripts, commands written for the user, and a
+  retry after a refusal. In a direct run the skill passes what the user said and lets the CLI match
+  it. The CLI's own printed commands and the dashboard's Remix command name the org by id too.
 - `artor pull` refuses an empty `--project`, `--dir` or `--ref`.
 
 ## [0.32.0] - 2026-10-04
