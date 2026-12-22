@@ -174,7 +174,7 @@ global "active account" - **the account follows the folder**, exactly like the o
   0.36.0+). If `accountAmbiguous` is true, ask which login, run it again with `--account <email>`,
   and keep that `--account` in the saved command. From the run that returned `target.org`, show the
   user `activeOrg`'s name, slug and id, and save the id only once they confirm it: two orgs can share
-  a name. A slug or name can change and later belong to another org, an id never does. When the CLI refuses with
+  a name. If `identity` or any of those is missing, stop and say the org couldn't be verified. A slug or name can change and later belong to another org, an id never does. When the CLI refuses with
   `NEED_ACCOUNT` / `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
   `artor org list` yourself. `--account` takes an email (case-insensitive) or the account's user
   id, and is a global flag on every command that acts as an account (plus `login`/`logout`).
