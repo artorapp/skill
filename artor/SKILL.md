@@ -170,10 +170,11 @@ global "active account" - **the account follows the folder**, exactly like the o
   from and no picker to fall back on). Pass what the user said, unchanged, and let the CLI match it:
   never look the name up in `artor org list` yourself, because that list shows no old URLs and only
   one login's orgs. For a command that is saved and run later, use the org's **id** instead: run
-  `artor status --org "<what the user said>" --json` in a folder that isn't linked and take
-  `activeOrg.id` (artor-cli 0.36.0+), after checking with the user that `activeOrg.name` is the org
-  they mean; if `accountAmbiguous` is true, ask which login and add `--account <email>`. A slug or
-  name can change and later belong to another org, an id never does. When the CLI refuses with
+  `artor status --org "<what the user said>" --json` in a folder that isn't linked (artor-cli
+  0.36.0+). If `accountAmbiguous` is true, ask which login, run it again with `--account <email>`,
+  and keep that `--account` in the saved command. From the run that returned `target.org`, show the
+  user `activeOrg`'s name, slug and id, and save the id only once they confirm it: two orgs can share
+  a name. A slug or name can change and later belong to another org, an id never does. When the CLI refuses with
   `NEED_ACCOUNT` / `NEED_ORG`, **ask the user** which one; never pick an entry from `artor account list`/
   `artor org list` yourself. `--account` takes an email (case-insensitive) or the account's user
   id, and is a global flag on every command that acts as an account (plus `login`/`logout`).
