@@ -7,6 +7,29 @@ uses pre-1.0 (0.x) semver — new user-visible capability bumps MINOR, fixes/doc
 After a version bump, users pull it with `claude plugin marketplace update artor && claude plugin
 update artor@artor` (update only fires on a version bump).
 
+## [0.33.0] - 2026-12-22
+
+MINOR: an organization's URL can change, and `--org` keeps up (requires artor-cli 0.36.0 or later;
+check `artor --version`).
+
+### Added
+
+- **Old org URLs in `--org`.** `--org` and `artor org use` accept an org's old URLs while Artor
+  keeps them.
+- **`--org` is never guessed.** A ref that means 2 or more orgs is refused with their ids, with no
+  picker, also in a linked folder. The skill asks the user which org and passes its id.
+- **`--org` is checked live.** Every stored login's org list is fetched for the run; one that can't
+  be checked stops the command. Ways out: the org id, `--account`, or `artor account list`.
+- **`orgRefused` in `artor status --json`**, and `aliases` on `activeOrg`.
+- **Troubleshooting rows** for the new refusals.
+
+### Changed
+
+- **Use the org id in `--org`** for saved scripts, commands written for the user, and a
+  retry after a refusal. In a direct run the skill passes what the user said and lets the CLI match
+  it. The CLI's own printed commands and the dashboard's Remix command name the org by id too.
+- `artor pull` refuses an empty `--project`, `--dir` or `--ref`.
+
 ## [0.32.0] - 2026-10-04
 
 MINOR: a retried publish is safe inside one run, and the skill says what to do when a publish may

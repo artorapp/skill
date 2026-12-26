@@ -12,7 +12,7 @@ does **not** install dependencies and does **not** build — you do that after.
 ## 1. Remix the project
 
 ```bash
-artor remix <project> [name] [--org <slug>] [--ref <r>] [--dir <p>]
+artor remix <project> [name] [--org <ref>] [--ref <r>] [--dir <p>]
 ```
 
 - `<project>` is the source project's slug/id. `name` is the new project's name; if you omit it,
