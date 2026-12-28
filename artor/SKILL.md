@@ -1346,7 +1346,8 @@ ordinary link that anyone can open. Run all of these in the prototype's folder.
 **Who can open it is the user's choice.**
 
 - By default it's every member of the organization, after signing in. That includes members who can't see the
-  prototype's Space: say so first if the Space is Personal or closed.
+  prototype's Space: say so first if it's a Personal Space, or a shared one that isn't open to every member
+  (`artor space read <space> on`). If you can't tell, say it anyway.
 - Pass `--audience anyone` **only** when the user said that people outside may open it. A custom URL is easy to
   guess, so suggest a password for a prototype that isn't meant for everyone. A password and guest comments
   (`anyone`, `name`, `name-email`) need `--audience anyone`.
@@ -1377,7 +1378,9 @@ ordinary link that anyone can open. Run all of these in the prototype's folder.
 - `artor share set <share> --add-version <n>` gives version `n` an address of its own, such as
   `checkout--v2.acme.artor.cloud`, for the same people and with the same password, comments and end date.
   Share only a version that the user named. The address works once that version's `state` in
-  `share list --json` is `ready`; no other address opens that version, so wait for it. Overwriting or deleting
+  `share list --json` is `ready`. Don't hand it out before that, and don't give the custom URL instead: it opens
+  the latest version. If the state is `failed` or `null`, tell the user. Never make a pinned link as a
+  stand-in on your own: anyone can open that one. Overwriting or deleting
   the version unshares it, and `--remove-version <n>` does too. One version per command, with no other change.
 - `artor share off <share>` turns it off. `share add --custom-url <name>` turns it on again: the readable names come
   back, but the link's own `s-…` address is a new one, and the audience, other settings and shared versions
