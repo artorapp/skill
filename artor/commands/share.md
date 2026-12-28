@@ -1,9 +1,9 @@
 ---
-description: Create, list, edit, extend, or turn off an anonymous public link to an Artor version - no other org access, but the prototype itself is fully interactive, with optional guest commenting.
+description: Create, list, edit, extend, or turn off an anonymous public link to an Artor version, or give the prototype a readable custom URL - no other org access, but the prototype itself is fully interactive, with optional guest commenting.
 ---
 
 `artor share` mints **anonymous** links — anyone with the URL sees the prototype with
-no Artor login. This is the **only** way org content leaves the closed garden, so confirm intent
+no Artor login (a custom URL, below, is for the organization unless you open it to anyone). This is the **only** way org content leaves the closed garden, so confirm intent
 before creating one, and never expose a version the user didn't mean to make public.
 
 Public links are **view-only in terms of org access**: no source pull, no remix, nothing else in
@@ -22,15 +22,15 @@ The version must already be **published** (`artor share` does not build or ship 
 `/artor:publish` first if needed).
 
 **Ask whether they want comments.** If the user hasn't said either way, ask ONE short question
-before minting: should visitors without an Artor account be able to leave comments, and if so
-with what identity, anonymous, name, or name + email? Then pass the answer explicitly:
+before minting: who should be able to comment, nobody, only the team, or also visitors without an Artor
+account (and then anonymous, with a name, or with a name and email)? Then pass the answer explicitly:
 
 ```bash
 # Follows the newest publish (default mode):
-artor share add [--days N] [--warn] [--comments off|anonymous|name|name-email]
+artor share add [--days <n>|none] [--warn] [--comments off|members|anyone|name|name-email]
 
 # Pinned to ONE fixed version (its bytes never change):
-artor share add --mode pinned --deployment <id> [--days N] [--comments off|anonymous|name|name-email]
+artor share add --mode pinned --deployment <id> [--days <n>|none] [--comments off|members|anyone|name|name-email]
 
 # With a link password (see "Link passwords" below - pipe it, never put it in argv):
 printf '%s' "$PW" | artor share add --password-stdin
@@ -39,9 +39,10 @@ printf '%s' "$PW" | artor share add --password-stdin
 artor share add --hide-widget
 ```
 
-- `off` turns off guest commenting only (Artor's review widget) - the prototype's own routes accept
-  writes either way; `anonymous` posts as "Anonymous guest"; `name` asks the visitor for a name;
-  `name-email` asks for a name and an email.
+- `off`: nobody comments through the link; `members`: signed-in org members only; `anyone`: visitors too,
+  as "Anonymous guest"; `name` asks a visitor for a name; `name-email` for a name and an email. The
+  prototype's own routes accept writes either way. A CLI before 0.33.0 takes
+  `off|anonymous|name|name-email` instead, for visitors only: run `artor update`.
 - **The URL is a per-share subdomain**, e.g. `https://s-a1b2c3d4e5f6g7h8i9.preview.artor.app`
   (`s-` plus 18 lowercase alphanumeric characters), serving the shared version directly at its
   root. It's stable for the life of the share: safe to copy from the address bar and refresh-safe.
@@ -50,7 +51,7 @@ artor share add --hide-widget
 - Without `--comments`, a non-interactive run (any agent-driven run) silently keeps the org's
   admin-set default, fine when the user says "just use the default", wrong when they had a
   preference you never asked about. On an interactive terminal the CLI itself asks with a picker.
-- `share add` prints the guest-commenting mode the link ended up with; report it back alongside
+- `share add` prints the comments mode the link ended up with; report it back alongside
   the URL. On an older server that predates guest commenting, the CLI prints a notice that the
   link is view-only - relay that honestly, but don't let it imply the prototype won't work: it
   means no org access beyond the prototype and no guest-comment feature on this link, not that
@@ -74,40 +75,54 @@ artor share add --hide-widget
   later from that dialog. Against an older server that ignores the field, `share add` prints "This
   server doesn't support hiding the review widget at create time - everyone will still see it.
   Change it from the dashboard, or update the server." and still exits 0.
-- **`--days N`** sets duration (default 7). The server clamps it to the org cap and the platform
-  ceiling (≤ 90 days). **`--warn`** emails the sharer ~24h before expiry.
+- **`--days <n>|none`** sets how long it lasts. From artor-cli 0.37.0, a link without `--days` **never expires**, or
+  lasts as long as the limit where there is one; 7 days on a server without links that never expire. Pass `--days` whenever the user named a time. If
+  `--days none` is refused, ask for a number; never put in a date yourself. **`--warn`** emails the sharer ~24h
+  before the end date.
+
+## Custom URL
+
+`artor share add --custom-url <name>` gives the prototype a readable URL, such as `checkout.acme.artor.cloud`,
+that always opens the latest version. Before you use it, read "Custom URLs" in the `artor` skill (SKILL.md),
+which has every command. The four things that go wrong:
+
+- `artor --version` must be 0.38.0 or later. An older CLI makes a link that anyone can open instead.
+- It's for every member of the organization, also those who can't see the prototype's Space. Pass
+  `--audience anyone` **only** when the user said that people outside may open it.
+- It can take a few minutes until it works. Until then, give the user the link's own address, which the CLI
+  prints too.
+- Never run `artor share release <name>` unless the user asked to give up exactly that name.
 
 ## Manage links
 
 ```bash
 artor share list [--json]             # this project's links (run in the linked dir)
-artor share set <share> [--comments off|anonymous|name|name-email]
+artor share set <share> [--comments off|members|anyone|name|name-email]
 artor share set <share> --remove-password          # take the password off
 printf '%s' "$PW" | artor share set <share> --password-stdin   # set or change it
-artor share extend <share> [--days N]
+artor share extend <share> [--days <n>|none]
 artor share off <share>
 ```
 
 - **`<share>` is a link id from `share list`, or a unique 4+ character prefix of one.** A prefix
   resolves against the **linked** project's links (so run it inside the project); a full id works
-  from anywhere. Anything shorter, or an ambiguous prefix, is refused with the candidates listed,
+  from anywhere, except to change a custom URL. Anything shorter, or an ambiguous prefix, is refused with the candidates listed,
   never acted on. Because `off` is irreversible, a **prefix** there is confirmed with the resolved
   id named, and is **refused on an unattended run**: from an agent-driven run pass the **full id**.
 
 - **`share list` line format** (human output, tab-separated):
   `<shareId>` `<mode>` `<state>` `<views>` `<url or hint>` and, on a **live** link only,
-  a trailing `guests: <mode>`. `<state>` is `off` for a turned-off link, else
-  `expires in N days` or `expired`; `<views>` is `N view` / `N views`. The guest word is one of
-  `off`, `anonymous`, `name`, `name and email` - so a live link with guest commenting off still
-  prints `guests: off`. The suffix is **absent** on a dead (turned-off or expired) link, whose mode is
-  inert, and on an older server that doesn't send the field at all. Prefer `--json` when you need
-  to parse this; the JSON carries `guestCommenting` as the raw enum (`name_email`, not
-  `name and email`).
-- **Password state also shows on a live line**, after the guests suffix: `password` when the link
+  a trailing `comments: off|members|anyone|name|name-email` (`off (review widget hidden)` while the widget is
+  hidden). `<state>` is `off` for a turned-off link, else `expires in N days`, `never expires` or `expired`;
+  `<views>` is `N view` / `N views`. The suffix is **absent** on a dead (turned-off or expired) link, whose mode
+  is inert, and on an older server that doesn't send the field at all. A live custom URL has more, see
+  "Custom URLs" in the skill. Prefer `--json` when you need to parse this; it carries `comments` as the raw enum
+  (`name_email`). A CLI before 0.33.0 prints `guests: <mode>`, for visitors only.
+- **Password state also shows on a live line**, after the comments suffix: `password` when the link
   asks for one, or `needs a password` when the organization requires a password and this link has
   none (so it currently opens for nobody). Neither appears on a dead link. In `--json` they are
   `passwordProtected` and `blockedByPolicy`; an older server omits both.
-- **`set` changes a LIVE link's guest-commenting mode, its password, or both** in one call: same
+- **`set` changes a LIVE link's comments mode, its password, or both** in one call: same
   URL, same expiry, and the CLI prints what the link ended up with. Password flags go **after** the
   share id. Always pass
   a flag from an agent-driven run - a `set` carrying **no** flag at all fails loud unattended
@@ -120,10 +135,13 @@ artor share off <share>
   and the project's Space must be writable to them (a read-only Space viewer gets "this project's
   space is read-only for you"; the fix is joining the space, or org-admin break-glass). `set`
   needs the current `artor` CLI - if it comes back as an unknown command, run `artor update`.
-- `extend` only re-clamps a **live** link.
+- `extend` only changes a **live** link. It replaces the end date, counted from today, so **always pass `--days`**:
+  without it the link gets 7 days, which shortens a longer one and ends one that never expires.
+- From artor-cli 0.38.0, `add` and `set` refuse an option they don't know, and `add`, `set`, `extend` and `off` an
+  extra word, with exit 1 and nothing changed. `share set` has no `--days`.
 - `off` kills a link **permanently** — say **"turned off"**, never "revoked". A turned-off or
   expired link is **dead**; to share again, create a new link (fresh token). `extend` cannot
-  resurrect a dead link.
+  resurrect a dead link. Only a custom URL can be turned on again with the same readable address.
 
 ## Link passwords
 

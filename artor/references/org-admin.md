@@ -291,6 +291,6 @@ Only for platform super-admins listed in `ARTOR_SUPERADMINS`.
 | ------------------------- | -------------------------------------------------------------------------- |
 | List all orgs             | `artor admin org list` (alias `ls`)                                        |
 | Get / set an org's plan   | `artor admin plan get <orgId>` / `admin plan set <orgId> <free\|pro\|team\|enterprise>` |
-| Platform share ceiling    | `artor admin share-ceiling get` / `set <days>` (server clamps to [1, 90])  |
+| Platform share ceiling    | `artor admin share-ceiling get` / `set <days>` / `clear` (artor-cli 0.37.0+; 1 to 3650 days, at most 90 while links that never expire are turned off, and `clear` is refused then) |
 | Delete / restore an org   | `artor admin org delete <id> --confirm [--reason]` / `admin org restore <id>` |
 | Delete / restore a user   | `artor admin user delete <id> --confirm [--reason]` / `admin user restore <id>` |
