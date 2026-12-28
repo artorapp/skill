@@ -7,6 +7,27 @@ uses pre-1.0 (0.x) semver — new user-visible capability bumps MINOR, fixes/doc
 After a version bump, users pull it with `claude plugin marketplace update artor && claude plugin
 update artor@artor` (update only fires on a version bump).
 
+## [0.34.0] - 2026-12-28
+
+MINOR: custom URLs, and public links that never expire (requires artor-cli 0.38.0 or later; check
+`artor --version`).
+
+### Added
+
+- **Custom URLs**: `artor share add --custom-url`, `--audience`, `--add-version`, `--remove-version` and
+  `artor share release`. The skill opens one to anyone only when the user says so, and hands out the
+  link's own address until the custom URL is ready.
+- **`--days none`** (artor-cli 0.37.0) on `share add` and `share extend`. If a link needs an end date, the skill
+  tells the user and asks; it never puts in a date itself.
+- **`artor admin share-ceiling clear`**, and ceilings up to 3650 days.
+
+### Changed
+
+- **`share add` without `--days` no longer means 7 days**: the link never expires, or lasts as long as the limit.
+  The skill passes `--days` when the user named a time.
+- **Unknown options and extra words** on `artor share` commands are refused from artor-cli 0.38.0.
+- **`/artor:share`** uses the current `--comments` values (`off`, `members`, `anyone`, `name`, `name-email`).
+
 ## [0.33.0] - 2026-12-22
 
 MINOR: an organization's URL can change, and `--org` keeps up (requires artor-cli 0.36.0 or later;

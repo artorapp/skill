@@ -455,12 +455,12 @@ Four rules hold across the whole CLI, so they are stated once here rather than r
 | Exclude / re-include a thread from AI passes | `artor comments ignore <thread>` / `unignore <thread>`    |
 | Read a version's runtime/crash logs         | `artor logs [ref] [--json]`                                |
 
-**Share (anonymous public links)**
+**Share (public links and custom URLs)**
 
 | Goal                                    | Command                                                      |
 | --------------------------------------- | ------------------------------------------------------------ |
-| Share one fixed version                 | `artor share add --mode pinned --deployment <id> [--days N]` |
-| Share a link that follows newest        | `artor share add [--mode latest] [--days N] [--warn]`        |
+| Share one fixed version                 | `artor share add --mode pinned --deployment <id> [--days <n>\|none]` |
+| Share a link that follows newest        | `artor share add [--mode latest] [--days <n>\|none] [--warn]` |
 | Set who can comment when minting         | `artor share add --comments off\|members\|anyone\|name\|name-email` |
 | Change who can comment on a live link    | `artor share set <share> [--comments off\|members\|anyone\|name\|name-email]` |
 | Create a link with the review widget hidden | `artor share add --hide-widget`                            |
@@ -469,8 +469,12 @@ Four rules hold across the whole CLI, so they are stated once here rather than r
 | Remove a live link's password            | `artor share set <share> --remove-password`                  |
 | Show name/screenshot in a protected link's chat preview | `artor share set <share> --preview-name on --preview-image on` |
 | List + recopy this project's live links | `artor share list [--json]`                                  |
-| Extend a live link                      | `artor share extend <share> [--days N]`                      |
+| Extend a live link                      | `artor share extend <share> [--days <n>\|none]`              |
 | Turn a link off (dead, not "revoke")    | `artor share off <share>`                                    |
+| Give the prototype a custom URL         | `artor share add --custom-url <name> [--audience org\|anyone]` |
+| Rename it / change who can open it      | `artor share set <share> --custom-url <name>` / `--audience org\|anyone` |
+| Share one version at its own address    | `artor share set <share> --add-version <n>` / `--remove-version <n>` |
+| Give up a custom URL name               | `artor share release <name>`                                 |
 
 `<share>` is a link id from `artor share list`, or a **unique 4+ character prefix** of one
 (resolved against the linked project's links, so a prefix needs to run inside the project; a full
@@ -568,7 +572,7 @@ the **project + org merged** effective set; it takes no scope flags.
 | Goal                               | Command                                                                                              |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Manage org plans / entitlements    | `artor admin org list` / `admin plan get <orgId>` / `admin plan set <orgId> <free\|pro\|team\|enterprise>` |
-| Platform share-link ceiling (days) | `artor admin share-ceiling get` / `set <days>`                                                       |
+| Platform share-link ceiling (days) | `artor admin share-ceiling get` / `set <days>` / `clear` (0.37.0+)                                   |
 
 **CLI itself**
 
@@ -1197,7 +1201,7 @@ check `artor logs` when a preview shows a crash page.
 ## Share a prototype publicly
 
 `artor share` mints **anonymous** links — anyone with the URL can see the prototype, no Artor
-login. A link is **view-only in terms of org access** - no source pull, no remix, nothing else in
+login (a [custom URL](#custom-urls) is the one that can be for the organization only). A link is **view-only in terms of org access** - no source pull, no remix, nothing else in
 the org - but the **prototype itself** is fully interactive for any visitor holding the link: its
 forms, API routes, and server actions run normally, exactly as for a signed-in member. Who may
 comment (below) is a separate setting (the link's "Comments on this link" choice) that only
@@ -1307,14 +1311,61 @@ closed garden, so treat it carefully.
   relay that honestly.
 - **`--mode pinned`** ties the link to **one fixed version** (pass `--deployment <id>`) — its bytes
   never change. **`--mode latest`** (the default) follows the newest publish.
-- **Duration** is `--days N` (default 7); the server clamps it to the org cap and platform ceiling
-  (≤ 90 days). `--warn` emails the sharer ~24h before expiry.
+- **Duration** is `--days <n>|none`. A shorter limit of the organization or the server always wins over a
+  number. With artor-cli **0.37.0+**, `share add` without `--days` makes a link that **never expires**, or one
+  that lasts as long as the limit where there is one; older CLIs, and a server without links that never
+  expire, mean 7 days. So pass `--days` whenever the user named a time, and report the expiry that the CLI
+  prints. `--days none` asks for no end date: where a link needs one it is refused with exit 1. Tell the
+  user and ask for a number; never put in a date yourself. `share extend` without `--days` asks for 7 days
+  from now, so on a link that never expires it **adds** an end date. `share list` says `never expires`, and
+  `expiresAt` is `null` in `--json`. `--warn` emails the sharer ~24h before expiry.
 - **`artor share off <shareId>`** kills a link permanently — say **"turned off"**, never "revoked".
-  A turned-off or expired link is **dead**; `extend` only re-clamps a _live_ link.
+  A turned-off or expired link is **dead**; `extend` only changes a _live_ link. Only a
+  [custom URL](#custom-urls) can be turned on again with the same address.
+- **Unknown options and extra words are refused** (artor-cli **0.38.0+**): `share add` and `share set` refuse an
+  option they don't know, and `add`, `set`, `extend` and `off` an extra word, with exit 1 and nothing changed.
+  To change how long a link lasts, use `share extend --days`, not `share set`.
 - Public previews are view-only **in terms of org access**: **no source pull, no remix, no other
   org access**, and server-only secrets never load for a public visitor. The prototype's own forms,
   API routes, and server actions work normally for any visitor holding the link (see the note
   above); who may comment is a separate setting for Artor's own comment widget only.
+
+### Custom URLs
+
+A prototype can have one **custom URL** that people can read, such as `checkout.acme.artor.cloud`, next
+to its other links (artor-cli **0.38.0+**, every plan, where the server has them). It always opens the
+latest version. Run these in the prototype's folder.
+
+- **Who may open it is the user's choice.** By default only people in the organization can, after signing
+  in. Pass `--audience anyone` **only** when the user said that people outside may open it. A custom URL is
+  easy to guess, so suggest a password for a prototype that isn't meant for everyone. A password and guest
+  comments (`anyone`, `name`, `name-email`) need `--audience anyone`.
+- **Turn it on:** `artor share add --custom-url <name> [--audience org|anyone]`, with the other options of
+  `share add` except `--mode pinned` and `--deployment`. Ask for the name if the user gave none; the
+  prototype's name is a good suggestion. A name has 3 to 50 lowercase letters, digits or single hyphens. If
+  it's already on, or the name is taken or not allowed, it exits 1 and nothing changes; offer the user the
+  free names it prints, never pick one yourself.
+- **Hand out the right address.** The first time, the custom URL can take a few minutes: the CLI then prints
+  `<address> will be ready in a few minutes.` and the link's own address, which opens for the same people at
+  once. Give the user that one until the custom URL is ready. In `share list --json` that is `custom.url`
+  while `custom.state` is `ready`, else `url`.
+- **Change the name:** `artor share set <share> --custom-url <name>`. The old one keeps opening the prototype.
+  Pass the **full link id**: a partial one is refused unattended.
+- **Change who may open it:** `artor share set <share> --audience org|anyone`. `org` removes the password and
+  guest comments, so say so before you run it. `anyone` opens it to people outside: only when asked.
+- **Share one version at its own address:** `artor share set <share> --add-version <n>` gives version `n` an
+  address such as `checkout--v2.acme.artor.cloud` that keeps opening that version. `--remove-version <n>`
+  stops it. One version per command, with no other change.
+- **Turn it off** with `artor share off <share>`. This one can come back: `share add --custom-url` turns it on
+  again, and the prototype keeps its names, but no other setting and no shared versions.
+- **`artor share release <name>`** gives a name up, so that any prototype of the organization can take it: an
+  old one at any time, the current one only while the custom URL is off. Without a terminal it does **not**
+  ask, so run it only when the user named that name. Links people saved with it then open whichever
+  prototype takes it next.
+- **`share list`** shows a live custom URL first, marked `custom URL`, with its old names, and each shared version
+  in a row under it. Live links also show `audience: org` or `audience: anyone`. `--json` has `isCustomUrl`,
+  `audience`, `custom`, `versions` and `oldNames`.
+- A server without custom URLs says so and exits 1, and nothing in the command is applied.
 
 ### Link passwords
 
@@ -1374,6 +1425,11 @@ plan**, it is off by default, and it changes nothing about a link that has none.
 - "give me a public link" → ask who may comment (see "Share a prototype publicly"),
   then `artor share add --comments <answer>` (default follows latest), or `artor share list` to
   recopy an existing live one.
+- "give it a nice / readable URL" → ask for the name and whether only the organization or anyone may open it
+  (see "Custom URLs"), then `artor share add --custom-url <name>`, with `--audience anyone` only if they said
+  anyone.
+- "a link that never expires" → `artor share add --days none`; if it's refused, say why and ask for a number of
+  days.
 - "stop guests commenting on that link" → `artor share set <shareId> --comments members` (the team
   keeps commenting); "stop all comments on it" → `--comments off`; "let people comment on it" →
   `--comments anyone|name|name-email` (get the id from `artor share list`; the link, its URL and
