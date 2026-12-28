@@ -14,9 +14,10 @@ MINOR: custom URLs, and public links that never expire (requires artor-cli 0.38.
 
 ### Added
 
-- **Custom URLs**: `artor share add --custom-url`, `--audience`, `--add-version`, `--remove-version` and
-  `artor share release`. The skill opens one to anyone only when the user says so, and hands out the
-  link's own address until the custom URL is ready.
+- **Custom URLs**: `artor share add --custom-url`, `artor share set` with `--custom-url`, `--audience`,
+  `--add-version` and `--remove-version`, and `artor share release`. The skill opens one to anyone only when
+  the user says so, hands out the link's own address until the custom URL is ready, and gives a name up only
+  when asked to.
 - **`--days none`** (artor-cli 0.37.0) on `share add` and `share extend`. If a link needs an end date, the skill
   tells the user and asks; it never puts in a date itself.
 - **`artor admin share-ceiling clear`**, and ceilings up to 3650 days.
@@ -25,7 +26,9 @@ MINOR: custom URLs, and public links that never expire (requires artor-cli 0.38.
 
 - **`share add` without `--days` no longer means 7 days**: the link never expires, or lasts as long as the limit.
   The skill passes `--days` when the user named a time.
-- **Unknown options and extra words** on `artor share` commands are refused from artor-cli 0.38.0.
+- **`share extend` always gets `--days`**: without it a link ends in 7 days, also one that never expired.
+- **From artor-cli 0.38.0** `share add` and `share set` refuse unknown options, and `add`, `set`, `extend` and `off`
+  refuse extra words.
 - **`/artor:share`** uses the current `--comments` values (`off`, `members`, `anyone`, `name`, `name-email`).
 
 ## [0.33.0] - 2026-12-22

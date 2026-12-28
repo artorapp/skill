@@ -74,10 +74,11 @@ artor publish
 ## 4. (Optional) Share it publicly
 
 Only if they want anyone (no login) to view it — explain this is the one way content leaves the
-closed garden:
+closed garden. Ask how long it should last (without `--days` it may never expire) and who may comment:
 
 ```bash
-artor share add        # anonymous, view-only link that follows the newest version
+# anonymous, view-only link that follows the newest version
+artor share add --days <n>|none --comments off|members|anyone|name|name-email
 ```
 
 The full URL prints here **and** is recopyable any time the link is live via `artor share list`, so
