@@ -1353,8 +1353,8 @@ ordinary link that anyone can open. Run all of these in the prototype's folder.
   (`anyone`, `name`, `name-email`) need `--audience anyone`.
 - `artor share set <share> --audience org|anyone` changes it, for the shared versions and old names too. `org` removes
   the password and guest comments: say so before you run it. `anyone` needs `--password-stdin` in the same
-  command if the organization requires a password, and shortens the end date if the organization has a limit
-  (that limit doesn't count while it's `org`): report the end date the CLI prints.
+  command if the organization requires a password, and shortens the end date where a limit applies (the
+  organization's doesn't count while it's `org`): if the CLI prints a new end date, report it.
 
 **Turning it on**
 
@@ -1455,9 +1455,10 @@ plan**, it is off by default, and it changes nothing about a link that has none.
 - "give it a nice / readable URL" → ask for the name and whether only the organization or anyone may open it
   (see "Custom URLs"), then `artor share add --custom-url <name>`, with `--audience anyone` only if they said
   anyone.
-- "a link that never expires" → first find out whether they mean a link they already have
-  (`artor share extend <shareId> --days none`) or a new public one, which anyone can open
-  (`artor share add --days none`). If it's refused, say why and ask for a number of days.
+- "a link that never expires" → ask whether they mean a link they already have
+  (`artor share extend <shareId> --days none`) or a new one. A new one is public: make it
+  (`artor share add --days none`) only once they said that anyone may open it. If it's refused, say why and
+  ask for a number of days.
 - "stop guests commenting on that link" → `artor share set <shareId> --comments members` (the team
   keeps commenting); "stop all comments on it" → `--comments off`; "let people comment on it" →
   `--comments anyone|name|name-email` (get the id from `artor share list`; the link, its URL and
@@ -1477,8 +1478,9 @@ Report the exact version number and URL the CLI returns; do not invent them.
 ## Reporting back to the user
 
 - **Always surface the URL.** Whenever a command returns a link (`publish`, `open`, `share add`,
-  `share list`), print it back verbatim — never bury it or just say "done". One exception: a
-  [custom URL](#custom-urls) that isn't ready yet, where you give the link's own address.
+  `share list`), print it back verbatim — never bury it or just say "done". Not one that
+  is open to more people than the user asked for, that nobody can open yet (`needs a password`), or a
+  [custom URL](#custom-urls) or version address that isn't ready.
 - **Always report what happened — short, in bullet points.** Give back the key info the CLI returned
   (version number, link, mode, expiry, counts, what changed), tight: a few bullets, not prose. Never
   drop the result on the floor; never pad it.

@@ -77,8 +77,8 @@ Only if they want anyone (no login) to view it — explain this is the one way c
 closed garden. Ask how long it should last (without `--days` it may never expire) and who may comment:
 
 ```bash
-# anonymous, view-only link that follows the newest version
-artor share add --days <n>|none --comments off|members|anyone|name|name-email
+# a view-only link that follows the newest version; here for 14 days, and only the team may comment
+artor share add --days 14 --comments members
 ```
 
 The full URL prints here **and** is recopyable any time the link is live via `artor share list`, so

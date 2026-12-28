@@ -76,7 +76,7 @@ artor share add --hide-widget
   server doesn't support hiding the review widget at create time - everyone will still see it.
   Change it from the dashboard, or update the server." and still exits 0.
 - **`--days <n>|none`** sets how long it lasts. From artor-cli 0.37.0, a link without `--days` **never expires**, or
-  lasts as long as the limit where there is one. Pass `--days` whenever the user named a time. If
+  lasts as long as the limit where there is one; 7 days on a server without links that never expire. Pass `--days` whenever the user named a time. If
   `--days none` is refused, ask for a number; never put in a date yourself. **`--warn`** emails the sharer ~24h
   before the end date.
 
